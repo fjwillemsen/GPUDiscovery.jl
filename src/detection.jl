@@ -38,6 +38,7 @@ Save `p` as the platform for the active environment (in its `LocalPreferences.to
 Undo with [`clear_platform!`](@ref).
 """
 function set_platform!(p::Platform)
+    _check_active_project()
     Preferences.set_preferences!(@__MODULE__, PREFERENCE => platform_key(p); force=true)
     return nothing
 end
@@ -48,8 +49,17 @@ end
 Remove the platform saved with [`set_platform!`](@ref), so that [`detect`](@ref) detects again.
 """
 function clear_platform!()
+    _check_active_project()
     Preferences.delete_preferences!(@__MODULE__, PREFERENCE; force=true)
     return nothing
+end
+
+# Preferences are saved next to the active project, so it must exist.
+function _check_active_project()
+    project = Base.active_project()
+    project !== nothing && isfile(project) && return nothing
+    error("The active project $(something(project, "")) does not exist, so there is nowhere to save the " *
+          "platform. Activate an existing environment first, e.g. with `Pkg.activate`.")
 end
 
 """

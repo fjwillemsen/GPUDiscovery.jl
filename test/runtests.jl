@@ -85,7 +85,9 @@ end
     end
 
     @testset "saved platform" begin
-        withenv(GPUDiscovery.OVERRIDE_ENV => nothing) do
+        if !isfile(something(Base.active_project(), ""))   # e.g. a mistyped --project
+            @test_throws "does not exist" GPUDiscovery.set_platform!(oneAPIPlatform())
+        else withenv(GPUDiscovery.OVERRIDE_ENV => nothing) do
             try
                 GPUDiscovery.set_platform!(oneAPIPlatform())
                 @test GPUDiscovery.chosen_platform() === oneAPIPlatform()
@@ -97,7 +99,7 @@ end
                 GPUDiscovery.clear_platform!()
             end
             @test GPUDiscovery.chosen_platform() === nothing
-        end
+        end end
     end
 
     @testset "check and install" begin
@@ -206,10 +208,24 @@ end
     @testset "vendor package" begin
         for p in detect_all()
             GPUDiscovery.installed(p) || continue
-            devs = list_devices(p; query=:package)
+            GPUDiscovery.load(p)
             @test is_loaded(p)
-            @test GPUDiscovery.functional(p)
-            @test detect(check=true) === p
+            single = length(detect_all()) == 1
+            if !GPUDiscovery.functional(p)
+                # A package that loads without a working GPU (e.g. a broken driver installation) must
+                # be reported, not used. The device tests need a working GPU, so they are skipped.
+                @warn "$(package_name(p)).jl is installed but not functional here; testing only the fallback. " *
+                      "Check its warnings above to run the device tests."
+                single && @test (@test_logs (:warn, r"not functional") match_mode=:any detect(check=true)) === CPUPlatform()
+                single && @test_throws "not functional" detect(check=true, fallback_to_cpu=false)
+                @test_throws "not functional" list_devices(p; query=:package)
+                @test_throws "not functional" test_types(p)
+                @test (@test_logs (:warn, r"falling back to system tools") match_mode=:any list_devices(p)) ==
+                      list_devices(p; query=:system)
+                continue
+            end
+            devs = list_devices(p; query=:package)
+            single && @test detect(check=true) === p
             @test all(d -> d.source === :package, devs)
             @test all(d -> d.max_threads_per_block !== nothing && d.max_threads_per_block > 0, devs)
             @test nameof(typeof(ka_backend(p))) === GPUDiscovery.ka_backend_name(p)

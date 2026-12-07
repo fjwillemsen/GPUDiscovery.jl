@@ -33,7 +33,8 @@ end
     installed_version(p::Platform) -> Union{VersionNumber,Nothing}
 
 Version of the package of `p` (KernelAbstractions.jl for the CPU): the loaded one, otherwise the
-one in the active environment's manifest, read without loading it. `nothing` if not installed.
+one in the manifest of the active environment (or of a stacked environment such as the default
+`@v1.x` one), read without loading it. `nothing` if not installed.
 """
 function installed_version(p::Platform)
     id = pkgid(p)
@@ -42,18 +43,27 @@ function installed_version(p::Platform)
     return manifest_version(id)
 end
 
+# The version in the first manifest on the load path (the active project, then the stacked
+# environments such as the default `@v1.x` one) that has the package, like `using` resolves it.
 function manifest_version(id::Base.PkgId)
-    project = Base.active_project()
-    project === nothing && return nothing
-    manifest = something(_try(() -> Base.project_file_manifest_path(project)),
-                         joinpath(dirname(project), "Manifest.toml"))
-    isfile(manifest) || return nothing
+    for env in something(_try(Base.load_path), String[])
+        project = _try(() -> Base.env_project_file(env))
+        project isa AbstractString && isfile(project) || continue
+        manifest = _try(() -> Base.project_file_manifest_path(project))
+        manifest isa AbstractString && isfile(manifest) || continue
+        found, v = _manifest_entry(manifest, id)
+        found && return v
+    end
+    return nothing
+end
+
+function _manifest_entry(manifest, id::Base.PkgId)
     data = _try(() -> TOML.parsefile(manifest))
-    data === nothing && return nothing
+    data === nothing && return false, nothing
     for entry in get(get(data, "deps", data), id.name, [])   # manifest format 2 has "deps"
         entry isa AbstractDict && get(entry, "uuid", "") == string(id.uuid) || continue
         v = get(entry, "version", nothing)
-        return v === nothing ? nothing : tryparse(VersionNumber, v)
+        return true, v === nothing ? nothing : tryparse(VersionNumber, v)
     end
-    return nothing
+    return false, nothing
 end
