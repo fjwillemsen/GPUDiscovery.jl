@@ -193,6 +193,5 @@ and unknown ones, and leave it to you (or `test_types`) to find out what works o
 
 ## Acknowledgements
 
-The package installation, the saved platform choice and the check for a working package
-build on [GPUSelect.jl](https://github.com/SimonDanisch/GPUSelect.jl) by Simon Danisch and
-ReynKo, also MIT-licensed; their copyright notice is included in [LICENSE](LICENSE).
+The package installation builds on [GPUSelect.jl](https://github.com/SimonDanisch/GPUSelect.jl) by Simon Danisch and
+ReynKo, also MIT-licensed.
