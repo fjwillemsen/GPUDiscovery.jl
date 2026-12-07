@@ -1,6 +1,6 @@
 name = "GPUDiscovery"
 uuid = "35fe4fa7-061b-484d-9f7a-b826fc0781f2"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Floris-Jan Willemsen <6725103+fjwillemsen@users.noreply.github.com>"]
 
 [deps]
