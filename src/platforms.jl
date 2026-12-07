@@ -80,17 +80,14 @@ ka_backend_name(::oneAPIPlatform) = :oneAPIBackend
 ka_backend_name(::MetalPlatform) = :MetalBackend
 ka_backend_name(::CPUPlatform) = :CPU
 
-"""
-    float_types(p::Platform) -> Vector{Symbol}
-
-Floating-point element types supported in kernels on this platform. `BFloat16` requires the
-BFloat16s.jl package.
-"""
-float_types(::Platform) = [:Float16, :BFloat16, :Float32, :Float64]
-float_types(::MetalPlatform) = [:Float16, :BFloat16, :Float32]  # no Float64 on Apple GPUs
-float_types(::CPUPlatform) = [:Float16, :Float32, :Float64]
-
 Base.show(io::IO, p::Platform) = print(io, nameof(typeof(p)), "()")
+
+# Canonical name of each platform, accepted by `platform` and stored by `set_platform!`.
+platform_key(::CUDAPlatform) = "cuda"
+platform_key(::ROCmPlatform) = "rocm"
+platform_key(::oneAPIPlatform) = "oneapi"
+platform_key(::MetalPlatform) = "metal"
+platform_key(::CPUPlatform) = "cpu"
 
 const PLATFORM_ALIASES = Dict(
     "cuda" => CUDAPlatform(), "nvidia" => CUDAPlatform(),

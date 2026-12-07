@@ -4,6 +4,8 @@ function _package_devices end
 function _ka_backend end
 function _arraytype end
 function _select_device! end
+function _current_device end
+function _test_types end   # in the KernelAbstractions extension
 
 """
     is_loaded(p::Platform) -> Bool
@@ -26,7 +28,7 @@ function load(p::Platform)
         Base.require(id)
     catch e
         e isa ArgumentError && error("$(id.name).jl is required for $p but is not installed in the active " *
-                                     "environment. Install it with `import Pkg; Pkg.add(\"$(id.name)\")`.")
+                                     "environment. Install it with `GPUDiscovery.install($p)`.")
         rethrow()
     end
     is_loaded(p) || error("$(id.name) was loaded, but GPUDiscovery's extension for it did not activate. " *
@@ -100,6 +102,31 @@ function select_device!(p::Platform, index::Integer; autoload::Bool=true)
     _ensure_loaded(p, autoload, "Device selection")
     Base.invokelatest(_select_device!, p, Int(index))
     return nothing
+end
+
+"""
+    current_device(p::Platform; autoload=true) -> Int
+
+Index of the active device of `p` for the current task (1-based, as in [`list_devices`](@ref)).
+Always 1 for the CPU.
+"""
+current_device(::CPUPlatform; autoload::Bool=true) = 1
+function current_device(p::Platform; autoload::Bool=true)
+    _ensure_loaded(p, autoload, "The current device")
+    return Base.invokelatest(_current_device, p)::Int
+end
+
+"""
+    GPUDiscovery.functional(p::Platform; autoload=true) -> Bool
+
+Whether the package of `p` can use the GPU on this system, as reported by e.g.
+`CUDA.functional()`. A package can load without a working GPU or driver (on a login node, or
+with a broken driver installation), so a successful load is not enough. Always `true` for the CPU.
+"""
+functional(::CPUPlatform; autoload::Bool=true) = true
+function functional(p::Platform; autoload::Bool=true)
+    _ensure_loaded(p, autoload, "Checking whether it works")
+    return Base.invokelatest(getfield(Base.loaded_modules[pkgid(p)], :functional))::Bool
 end
 
 function _check_index(index, n, p)

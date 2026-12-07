@@ -29,4 +29,6 @@ function GPUDiscovery._select_device!(p::oneAPIPlatform, index::Int)
     oneAPI.device!(devs[index])
 end
 
+GPUDiscovery._current_device(::oneAPIPlatform) = something(findfirst(==(oneAPI.device()), _devices()))
+
 end

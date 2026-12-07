@@ -30,4 +30,6 @@ function GPUDiscovery._select_device!(p::CUDAPlatform, index::Int)
     CUDA.device!(index - 1)  # CUDA ordinals are 0-based
 end
 
+GPUDiscovery._current_device(::CUDAPlatform) = CUDA.deviceid(CUDA.device()) + 1  # 0-based ordinal
+
 end

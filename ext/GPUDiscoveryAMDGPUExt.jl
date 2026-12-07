@@ -29,4 +29,7 @@ function GPUDiscovery._select_device!(p::ROCmPlatform, index::Int)
     AMDGPU.device!(devs[index])
 end
 
+GPUDiscovery._current_device(::ROCmPlatform) =
+    something(findfirst(d -> AMDGPU.device_id(d) == AMDGPU.device_id(AMDGPU.device()), AMDGPU.devices()))
+
 end

@@ -14,34 +14,40 @@ _readfile(path) = isfile(path) ? _try(() -> strip(read(path, String))) : nothing
 
 const PCI_VENDOR = Dict("0x10de" => CUDAPlatform(), "0x1002" => ROCmPlatform(), "0x8086" => oneAPIPlatform())
 
+const PCI_DEVICES = "/sys/bus/pci/devices"
+
 """
     SysfsGPU
 
-A display-class PCI device found under `/sys/class/drm` (Linux only).
+A GPU found on the PCI bus in Linux sysfs.
 """
 struct SysfsGPU
     platform::Platform
-    path::String        # resolved sysfs device directory
+    path::String        # sysfs device directory
     pci_bus_id::String
 end
 
-"List display-class PCI devices of known GPU vendors from Linux sysfs, without duplicates."
-function sysfs_gpus()
-    Sys.islinux() || return SysfsGPU[]
-    drm = "/sys/class/drm"
-    isdir(drm) || return SysfsGPU[]
+"""
+    sysfs_gpus(dir = "/sys/bus/pci/devices") -> Vector{SysfsGPU}
+
+GPUs of known vendors on the PCI bus (Linux only), sorted by PCI address. These are display
+controllers (class `0x03xxxx`), and processing accelerators (`0x12xxxx`) from NVIDIA or AMD,
+a class that compute-only GPUs can report. Reading the PCI bus needs no GPU driver, so this
+also finds GPUs without a display (DRM) driver.
+"""
+function sysfs_gpus(dir::AbstractString=PCI_DEVICES)
+    isdir(dir) || return SysfsGPU[]
     found = SysfsGPU[]
-    seen = Set{String}()
-    for entry in something(_try(() -> readdir(drm)), String[])
-        occursin(r"^card\d+$", entry) || continue
-        dev = _try(() -> realpath(joinpath(drm, entry, "device")))
-        (dev === nothing || dev in seen) && continue
-        push!(seen, dev)
-        class = _readfile(joinpath(dev, "class"))
-        (class === nothing || !startswith(class, "0x03")) && continue  # 0x03xxxx = display controller
-        p = get(PCI_VENDOR, something(_readfile(joinpath(dev, "vendor")), ""), nothing)
+    for entry in something(_try(() -> readdir(dir)), String[])
+        path = joinpath(dir, entry)
+        class, vendor = _readfile(joinpath(path, "class")), _readfile(joinpath(path, "vendor"))
+        (class === nothing || vendor === nothing) && continue
+        p = get(PCI_VENDOR, lowercase(vendor), nothing)
         p === nothing && continue
-        push!(found, SysfsGPU(p, dev, basename(dev)))
+        class = lowercase(class)
+        if startswith(class, "0x03") || (startswith(class, "0x12") && !(p isa oneAPIPlatform))
+            push!(found, SysfsGPU(p, path, entry))
+        end
     end
     sort!(found; by=g -> g.pci_bus_id)
     return found
@@ -75,6 +81,9 @@ end
 apple_silicon() = Sys.isapple() && Sys.ARCH === :aarch64
 
 _sysctl(key) = (s = _readcmd(`sysctl -n $key`); s === nothing ? nothing : strip(s))
+
+"macOS version, e.g. `v\"15.2.0\"`, or `nothing` on other systems."
+macos_version() = Sys.isapple() ? _try(() -> VersionNumber(_sysctl("kern.osproductversion"))) : nothing
 
 # ---------------------------------------------------------------------------------------------
 # Availability checks

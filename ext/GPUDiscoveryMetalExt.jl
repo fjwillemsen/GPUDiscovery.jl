@@ -23,4 +23,6 @@ function GPUDiscovery._select_device!(p::MetalPlatform, index::Int)
     Metal.device!(devs[index])
 end
 
+GPUDiscovery._current_device(::MetalPlatform) = something(findfirst(==(Metal.device()), Metal.devices()))
+
 end
