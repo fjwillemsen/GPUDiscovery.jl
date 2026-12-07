@@ -208,6 +208,53 @@ include("test/runtests.jl")
 Do not `add` a GPU package to GPUDiscovery's own project: that turns it from a weak dependency
 (package extension) into a hard one, which the Aqua tests then report as a stale dependency.
 
+### Intel GPUs with the system's driver
+
+oneAPI.jl ships its own Intel compute runtime. On systems where that runtime does not work with
+the installed kernel driver (for example a Data Center GPU Max node whose bundled runtime aborts
+in `zeInit`), point oneAPI.jl at the system's runtime instead. This needs a few extra steps:
+
+1. Use a named environment, not a temporary one, and put a `LocalPreferences.toml` in its folder
+   that points to the system libraries (adjust the paths to your system):
+
+   ```toml
+   [NEO_jll]
+   libze_intel_gpu_path = "/lib64/libze_intel_gpu.so.1"
+   libigdrcl_path = "/lib64/intel-opencl/libigdrcl.so"
+
+   [libigc_jll]
+   libigc_path = "/lib64/libigc.so"
+   libiga_path = "/lib64/libiga64.so"
+   libigdfcl_path = "/lib64/libigdfcl.so"
+   ```
+
+2. Set up the environment, precompile, check and test, in a clean `LD_LIBRARY_PATH`:
+
+   ```sh
+   E=gpudiscovery-env   # folder with the LocalPreferences.toml above
+   export ONEAPI_LTS=1
+   env -u LD_LIBRARY_PATH julia --project=$E -e 'using Pkg; Pkg.develop(path="GPUDiscovery.jl");
+       Pkg.add(["oneAPI", "KernelAbstractions", "Test", "Aqua"]); Pkg.precompile()'
+   env -u LD_LIBRARY_PATH julia --project=$E -e 'using oneAPI; oneAPI.versioninfo()'
+   env -u LD_LIBRARY_PATH julia --project=$E GPUDiscovery.jl/test/runtests.jl
+   ```
+
+Why each step is needed:
+
+- **`LocalPreferences.toml` in the environment:** preferences apply per environment. For the
+  same reason, run `runtests.jl` directly instead of `Pkg.test`, which creates a new temporary
+  environment without these preferences and so brings back the bundled runtime.
+- **`ONEAPI_LTS=1`:** turns on oneAPI.jl's workarounds for Intel's long-term-support runtime,
+  which systems with GPU Max cards often have. If the tests also pass without it, leave it out.
+- **`Pkg.precompile()` before loading oneAPI.jl:** loading it puts the system library folder on
+  `LD_LIBRARY_PATH` for child processes, so precompiling afterwards can pick up the wrong
+  libraries (such as SPIRV-Tools).
+- **`env -u LD_LIBRARY_PATH`:** keeps modules or conda from mixing in other libraries.
+
+`oneAPI.versioninfo()` should list the system paths (e.g. `/lib64`) and your GPUs; if it shows
+`.julia/artifacts` paths, the preferences were not picked up. The tests skip `Int128` and
+`UInt128` in `test_types` on oneAPI.jl, because they crash the SPIR-V translator.
+
 ## Acknowledgements
 
 The automatic package installation portion builds on [GPUSelect.jl](https://github.com/SimonDanisch/GPUSelect.jl) by Simon Danisch and ReynKo, also MIT-licensed.
