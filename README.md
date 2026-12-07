@@ -191,7 +191,23 @@ integer_types(test_types())        # exactly what passed on this device
 and unknown ones, and leave it to you (or `test_types`) to find out what works on your device;
 `certain=true` returns only the types known to work.
 
+## Testing on a GPU
+
+`Pkg.test()` runs without any GPU package. To also test the platform of your machine (device
+queries, device selection, and whether the type table agrees with `test_types`), install its
+package in a separate environment:
+
+```julia
+using Pkg
+Pkg.activate(temp=true)
+Pkg.develop(path=".")   # from the GPUDiscovery.jl folder
+Pkg.add(["Metal", "KernelAbstractions", "Test", "Aqua"])   # or CUDA, AMDGPU, oneAPI
+include("test/runtests.jl")
+```
+
+Do not `add` a GPU package to GPUDiscovery's own project: that turns it from a weak dependency
+(package extension) into a hard one, which the Aqua tests then report as a stale dependency.
+
 ## Acknowledgements
 
-The package installation builds on [GPUSelect.jl](https://github.com/SimonDanisch/GPUSelect.jl) by Simon Danisch and
-ReynKo, also MIT-licensed.
+The automatic package installation portion builds on [GPUSelect.jl](https://github.com/SimonDanisch/GPUSelect.jl) by Simon Danisch and ReynKo, also MIT-licensed.
