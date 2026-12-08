@@ -73,6 +73,23 @@ end
         @test isempty(GPUDiscovery.sysfs_gpus(joinpath(dir, "missing")))
     end
 
+    @testset "Intel GPU needs a compute driver" begin
+        dir = fake_pci([("0000:00:02.0", "0x030000", "0x8086")])
+        gpu = only(GPUDiscovery.sysfs_gpus(dir))
+        @test GPUDiscovery.pci_driver(gpu) === nothing
+        if Sys.islinux()
+            @test !GPUDiscovery.system_available(oneAPIPlatform(), dir)   # e.g. a login node
+        end
+        for (driver, usable) in (("i915", true), ("xe", true), ("vfio-pci", false))
+            drivers = mkpath(joinpath(dir, "drivers", driver))
+            link = joinpath(gpu.path, "driver")
+            islink(link) && rm(link)
+            symlink(drivers, link)
+            @test GPUDiscovery.pci_driver(gpu) == driver
+            Sys.islinux() && @test GPUDiscovery.system_available(oneAPIPlatform(), dir) == usable
+        end
+    end
+
     @testset "detection" begin
         found = detect_all()
         @test found isa Vector{GPUDiscovery.Platform}

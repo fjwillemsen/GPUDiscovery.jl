@@ -110,7 +110,26 @@ function system_available(p::ROCmPlatform)
     return _readcmd(`rocm-smi`) !== nothing || _readcmd(`amd-smi list`) !== nothing
 end
 
-system_available(p::oneAPIPlatform) = !isempty(sysfs_gpus(p)) || _readcmd(`xpu-smi discovery`) !== nothing
+"Kernel drivers through which oneAPI (Level Zero) can use an Intel GPU."
+const ONEAPI_DRIVERS = ("i915", "xe")
+
+"The kernel driver bound to a PCI device (e.g. `\"i915\"`), or `nothing` if none is bound."
+function pci_driver(g::SysfsGPU)
+    link = joinpath(g.path, "driver")
+    islink(link) || return nothing
+    return _try(() -> basename(readlink(link)))
+end
+
+# An Intel GPU only counts if a compute driver is bound to it: nodes without one, such as the login
+# nodes of a GPU cluster, cannot run oneAPI.jl. `xpu-smi` is only used where there is no PCI bus to
+# read, and must list a device, as it also succeeds and prints a message on a machine without one.
+function system_available(p::oneAPIPlatform, dir::AbstractString=PCI_DEVICES)
+    if Sys.islinux() && isdir(dir)
+        return any(g -> g.platform == p && pci_driver(g) in ONEAPI_DRIVERS, sysfs_gpus(dir))
+    end
+    out = _readcmd(`xpu-smi discovery`)
+    return out !== nothing && occursin("Device Name", out)
+end
 
 # ---------------------------------------------------------------------------------------------
 # Device listings from the operating system (used when the vendor package is not loaded)

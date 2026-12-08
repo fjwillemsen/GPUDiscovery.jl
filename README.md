@@ -67,7 +67,7 @@ Detection uses the operating system only, so it is fast and never loads a GPU pa
 |:--|:--|
 | CUDA   | `nvidia-smi`, or an NVIDIA GPU on the Linux PCI bus |
 | ROCm   | an AMD GPU on the Linux PCI bus plus `/dev/kfd`, or `rocm-smi` / `amd-smi` |
-| oneAPI | an Intel GPU on the Linux PCI bus, or `xpu-smi`. Only reported if there is no NVIDIA or AMD GPU, because integrated Intel GPUs sit next to most discrete GPUs |
+| oneAPI | an Intel GPU on the Linux PCI bus with the `i915` or `xe` driver, or a device listed by `xpu-smi`. Only reported if there is no NVIDIA or AMD GPU, because integrated Intel GPUs sit next to most discrete GPUs |
 | Metal  | macOS on Apple Silicon |
 
 On Linux, the PCI bus (`/sys/bus/pci/devices`) is read directly, so GPUs are found without a GPU
