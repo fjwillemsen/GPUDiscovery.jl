@@ -3,8 +3,9 @@ All notable changes to GPUDiscovery.jl are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
-- An Intel GPU is only detected when the `i915` or `xe` kernel driver is bound to it, and `xpu-smi` only counts when
-  it lists a device, as oneAPI.jl cannot use an Intel GPU without a compute driver.
+
+## [0.2.2] - 2026-12-09
+- An Intel GPU is only detected when the `i915` or `xe` kernel driver is bound to it, and `xpu-smi` only counts when it lists a device, as oneAPI.jl cannot use an Intel GPU without a compute driver.
 
 ## [0.2.1] - 2026-12-08
 - `GPUDiscovery.platform_key(p)` is documented: the canonical name of a platform (`"cuda"`, `"rocm"`, `"oneapi"`,
