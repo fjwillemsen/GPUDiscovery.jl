@@ -11,6 +11,7 @@ on:
       - '.github/workflows/CD.yml'
       - '.github/workflows/TagBot.yml'
       - '.gitignore'
+      - 'CHANGELOG.md'
       - 'LICENSE'
       - 'README.md'
   pull_request:
@@ -23,6 +24,7 @@ on:
       - '.github/workflows/CD.yml'
       - '.github/workflows/TagBot.yml'
       - '.gitignore'
+      - 'CHANGELOG.md'
       - 'LICENSE'
       - 'README.md'
 jobs:
