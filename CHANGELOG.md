@@ -4,8 +4,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 - An Intel GPU is only detected when the `i915` or `xe` kernel driver is bound to it, and `xpu-smi` only counts when
-  it lists a device. Before, a node without a usable Intel GPU, such as the login node of a cluster, could be
-  detected as oneAPI, so that loading oneAPI.jl failed.
+  it lists a device, as oneAPI.jl cannot use an Intel GPU without a compute driver.
 
 ## [0.2.1] - 2026-12-08
 - `GPUDiscovery.platform_key(p)` is documented: the canonical name of a platform (`"cuda"`, `"rocm"`, `"oneapi"`,
