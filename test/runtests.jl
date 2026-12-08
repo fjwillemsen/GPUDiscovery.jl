@@ -43,6 +43,13 @@ end
         for p in GPUDiscovery.ALL_PLATFORMS
             @test platform(GPUDiscovery.platform_key(p)) === p
         end
+        @test GPUDiscovery.platform_key.(GPUDiscovery.ALL_PLATFORMS) == ("cuda", "rocm", "oneapi", "metal", "cpu")
+        if VERSION >= v"1.11"
+            for name in (:platform, :platform_key, :install, :set_platform!, :Platform)
+                @test Base.ispublic(GPUDiscovery, name)
+            end
+            @test !Base.ispublic(GPUDiscovery, :_known_types)
+        end
     end
 
     @testset "PCI formatting" begin

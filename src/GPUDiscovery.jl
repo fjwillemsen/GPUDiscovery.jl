@@ -25,6 +25,13 @@ import TOML
 export detect, detect_all, list_devices, DeviceInfo, ka_backend, arraytype, select_device!
 export CUDAPlatform, ROCmPlatform, oneAPIPlatform, MetalPlatform, CPUPlatform
 export known_types, test_types, float_types, integer_types, TypeSupport
+# Public, but used qualified (e.g. `GPUDiscovery.install()`), as their names are too general to export.
+# The `public` keyword needs Julia 1.11; on Julia 1.10 they are only documented as public.
+@static if VERSION >= v"1.11"
+    eval(Meta.parse("""public Platform, platform, platform_key, chosen_platform, set_platform!, clear_platform!,
+        install, installed, installed_version, load, is_loaded, functional, current_device, system_available,
+        package_name, vendor, arraytype_name, ka_backend_name"""))
+end
 
 include("platforms.jl")
 include("deviceinfo.jl")

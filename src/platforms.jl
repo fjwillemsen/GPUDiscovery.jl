@@ -82,7 +82,14 @@ ka_backend_name(::CPUPlatform) = :CPU
 
 Base.show(io::IO, p::Platform) = print(io, nameof(typeof(p)), "()")
 
-# Canonical name of each platform, accepted by `platform` and stored by `set_platform!`.
+"""
+    platform_key(p::Platform) -> String
+
+The canonical name of platform `p`: `"cuda"`, `"rocm"`, `"oneapi"`, `"metal"` or `"cpu"`. It is the
+inverse of [`platform`](@ref) (`platform(platform_key(p)) == p`), the name that
+[`set_platform!`](@ref) saves, and a value for `ENV["GPUDISCOVERY_PLATFORM"]`. Use it to name
+the platform in other code, e.g. to pass it on to a program in another language.
+"""
 platform_key(::CUDAPlatform) = "cuda"
 platform_key(::ROCmPlatform) = "rocm"
 platform_key(::oneAPIPlatform) = "oneapi"

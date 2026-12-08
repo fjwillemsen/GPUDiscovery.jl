@@ -101,6 +101,10 @@ To skip detection, in order of precedence:
   (stored in its `LocalPreferences.toml`; undo with `GPUDiscovery.clear_platform!()`);
 - or pass a platform directly to the functions below, e.g. `GPUDiscovery.platform("amd")`.
 
+`GPUDiscovery.platform_key(p)` gives the canonical name of a platform (`"cuda"`, `"rocm"`,
+`"oneapi"`, `"metal"` or `"cpu"`), which `GPUDiscovery.platform` and the environment variable
+accept. Use it to name the platform elsewhere, e.g. in a configuration file or another language.
+
 ## Device details
 
 `list_devices(p)` returns a `DeviceInfo` per device, with these fields (`nothing` if unknown):
